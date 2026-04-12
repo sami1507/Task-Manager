@@ -1,0 +1,109 @@
+{
+  "total_tasks_completed": 0,
+  "total_tasks_created": 0,
+  "total_pomodoros": 0,
+  "current_streak": 0,
+  "longest_streak": 0,
+  "last_activity_date": null,
+  "productivity_score": 0,
+  "level": 1,
+  "xp": 0,
+  "achievements": [
+    {
+      "id": "first_task",
+      "name": "First Steps",
+      "description": "Complete your first task",
+      "icon": "🎯",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "task_10",
+      "name": "Getting Started",
+      "description": "Complete 10 tasks",
+      "icon": "⭐",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "task_50",
+      "name": "Task Master",
+      "description": "Complete 50 tasks",
+      "icon": "🏆",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "task_100",
+      "name": "Century",
+      "description": "Complete 100 tasks",
+      "icon": "💯",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "task_500",
+      "name": "Legend",
+      "description": "Complete 500 tasks",
+      "icon": "👑",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "streak_7",
+      "name": "Week Warrior",
+      "description": "7-day streak",
+      "icon": "🔥",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "streak_30",
+      "name": "Monthly Master",
+      "description": "30-day streak",
+      "icon": "📅",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "pomodoro_10",
+      "name": "Focus Beginner",
+      "description": "Complete 10 pomodoros",
+      "icon": "🍅",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "pomodoro_100",
+      "name": "Focus Master",
+      "description": "Complete 100 pomodoros",
+      "icon": "🎯",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "early_bird",
+      "name": "Early Bird",
+      "description": "Complete task before 8 AM",
+      "icon": "🌅",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "night_owl",
+      "name": "Night Owl",
+      "description": "Complete task after 10 PM",
+      "icon": "🦉",
+      "unlocked": false,
+      "unlocked_at": null
+    },
+    {
+      "id": "speedster",
+      "name": "Speedster",
+      "description": "Complete 10 tasks in one day",
+      "icon": "⚡",
+      "unlocked": false,
+      "unlocked_at": null
+    }
+  ]
+}
