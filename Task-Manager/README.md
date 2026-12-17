@@ -1,5 +1,11 @@
 # 🎯 TaskMaster Pro - Premium Task Manager
 
+## Local recovery and verification
+
+Use a writable working directory with a dedicated `data` folder. Keep a separate backup of both JSON files before updating. Run `python -m unittest discover -v` and `python main.py` with the pinned dependencies installed. Create a task in a temporary working directory, close, reopen and confirm the title and completion state.
+
+The file format is unchanged. Each file is replaced independently. A failed second write can leave statistics behind tasks. If startup reports an unreadable file, preserve the damaged folder and restore a known-good pair from the same backup into a fresh working directory. Verify the result there before resuming. For a rollback, restore the previous code against verified copies. Earlier versions can overwrite malformed files during autosave. No external credentials are required.
+
 A **beautiful, feature-rich task management application** built with Python and PyQt6. TaskMaster Pro combines stunning UI/UX with powerful productivity features including gamification, Pomodoro timer, and advanced analytics.
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)

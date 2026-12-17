@@ -227,8 +227,8 @@ class MainWindow(QMainWindow):
             self.stats.add_task_created()
             self._load_tasks()
             self._update_footer()
-            self._save_data()
-            self._show_notification("Task created! +5 XP")
+            if self._save_data():
+                self._show_notification("Task created! +5 XP")
     
     def _edit_task(self, task: Task):
         """Edit existing task"""
@@ -284,8 +284,8 @@ class MainWindow(QMainWindow):
         if task:
             task.add_pomodoro()
         self.stats.add_pomodoro()
-        self._save_data()
-        self._show_notification("Pomodoro completed! +15 XP")
+        if self._save_data():
+            self._show_notification("Pomodoro completed! +15 XP")
         self._check_achievements()
     
     def _check_achievements(self):
@@ -370,10 +370,24 @@ class MainWindow(QMainWindow):
     
     def _save_data(self):
         """Save all data"""
-        self.data_manager.save_tasks(self.tasks)
-        self.data_manager.save_stats(self.stats)
+        try:
+            self.data_manager.save_tasks(self.tasks)
+            self.data_manager.save_stats(self.stats)
+        except (OSError, TypeError, ValueError):
+            self.save_timer.stop()
+            QMessageBox.warning(
+                self, "Save incomplete",
+                "Some changes could not be saved. Check free space and permissions, "
+                "then try closing the window again. Keep it open until saving succeeds."
+            )
+            return False
+        if not self.save_timer.isActive():
+            self.save_timer.start(30000)
+        return True
     
     def closeEvent(self, event):
         """Handle window close"""
-        self._save_data()
-        event.accept()
+        if self._save_data():
+            event.accept()
+        else:
+            event.ignore()

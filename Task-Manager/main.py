@@ -7,7 +7,7 @@ License: MIT
 """
 
 import sys
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QFontDatabase
 from ui.main_window import MainWindow
@@ -28,7 +28,15 @@ def main():
     theme_manager.apply_theme(app)
     
     # Create and show main window
-    window = MainWindow()
+    try:
+        window = MainWindow()
+    except (OSError, ValueError) as exc:
+        QMessageBox.critical(
+            None, "TaskMaster could not open your data",
+            f"{exc}\n\nYour files have been left unchanged. Back up the data folder, "
+            "restore a valid copy and reopen TaskMaster."
+        )
+        sys.exit(1)
     window.show()
     
     sys.exit(app.exec())
