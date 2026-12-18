@@ -14,7 +14,7 @@ from utils.pomodoro_timer import PomodoroTimer
 class PomodoroWidget(QWidget):
     """Pomodoro timer widget"""
     
-    pomodoro_completed = pyqtSignal(Task)
+    pomodoro_completed = pyqtSignal(object)  # Optional task, including a focus session without one
     
     def __init__(self, pomodoro: PomodoroTimer, tasks: List[Task]):
         super().__init__()
@@ -71,7 +71,7 @@ class PomodoroWidget(QWidget):
         
         self.task_combo = QComboBox()
         self.task_combo.addItem("No task selected")
-        self._load_tasks()
+        self.refresh_tasks()
         self.task_combo.currentIndexChanged.connect(self._on_task_selected)
         task_layout.addWidget(self.task_combo)
         
@@ -121,14 +121,17 @@ class PomodoroWidget(QWidget):
         
         layout.addStretch()
     
-    def _load_tasks(self):
+    def refresh_tasks(self):
         """Load incomplete tasks into combo"""
+        selected_id = self.selected_task.id if self.selected_task else None
         self.task_combo.clear()
         self.task_combo.addItem("No task selected")
         
         incomplete_tasks = [t for t in self.tasks if t.status != TaskStatus.COMPLETED]
         for task in incomplete_tasks:
             self.task_combo.addItem(f"{task.title}", task)
+            if task.id == selected_id:
+                self.task_combo.setCurrentIndex(self.task_combo.count() - 1)
     
     def _on_task_selected(self, index):
         """Handle task selection"""

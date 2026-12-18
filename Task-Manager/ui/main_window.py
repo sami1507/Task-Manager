@@ -69,9 +69,9 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(tasks_widget, "📋 Tasks")
         
         # Pomodoro tab
-        pomodoro_widget = PomodoroWidget(self.pomodoro, self.tasks)
-        pomodoro_widget.pomodoro_completed.connect(self._on_pomodoro_completed)
-        self.tabs.addTab(pomodoro_widget, "🍅 Focus")
+        self.pomodoro_widget = PomodoroWidget(self.pomodoro, self.tasks)
+        self.pomodoro_widget.pomodoro_completed.connect(self._on_pomodoro_completed)
+        self.tabs.addTab(self.pomodoro_widget, "🍅 Focus")
         
         # Stats tab
         stats_widget = StatsWidget(self.stats, self.tasks)
@@ -191,6 +191,7 @@ class MainWindow(QMainWindow):
     
     def _load_tasks(self):
         """Load tasks into list"""
+        self.pomodoro_widget.refresh_tasks()
         self.task_list.clear()
         
         # Sort tasks: incomplete first, then by priority
