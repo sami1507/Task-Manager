@@ -4,10 +4,31 @@ Data Manager - Handles task persistence and data operations
 
 import json
 import os
+import tempfile
 from typing import List, Optional
 from datetime import datetime
 from models.task import Task, TaskStatus
 from models.user_stats import UserStats
+
+def _save_json(path, data):
+    # Write in the same directory so replacement cannot cross filesystems.
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=os.path.dirname(path), delete=False
+    ) as stream:
+        try:
+            json.dump(data, stream, indent=2, ensure_ascii=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        except BaseException:
+            stream.close()
+            os.unlink(stream.name)
+            raise
+    try:
+        os.replace(stream.name, path)
+    except OSError:
+        os.unlink(stream.name)
+        raise
+
 
 class DataManager:
     """Manages task data persistence"""
@@ -26,8 +47,7 @@ class DataManager:
     def save_tasks(self, tasks: List[Task]):
         """Save tasks to file"""
         data = [task.to_dict() for task in tasks]
-        with open(self.tasks_file, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        _save_json(self.tasks_file, data)
     
     def load_tasks(self) -> List[Task]:
         """Load tasks from file"""
@@ -37,10 +57,11 @@ class DataManager:
         try:
             with open(self.tasks_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
+                if not isinstance(data, list):
+                    raise ValueError("Expected a list of tasks")
                 return [Task.from_dict(task_data) for task_data in data]
-        except Exception as e:
-            print(f"Error loading tasks: {e}")
-            return []
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            raise ValueError(f"Cannot read {self.tasks_file}") from exc
     
     def save_stats(self, stats: UserStats):
         """Save user statistics"""
@@ -67,8 +88,7 @@ class DataManager:
             ]
         }
         
-        with open(self.stats_file, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        _save_json(self.stats_file, data)
     
     def load_stats(self) -> UserStats:
         """Load user statistics"""
@@ -100,9 +120,8 @@ class DataManager:
                                 achievement.unlocked_at = datetime.fromisoformat(ach_data['unlocked_at'])
                 
                 return stats
-        except Exception as e:
-            print(f"Error loading stats: {e}")
-            return UserStats()
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            raise ValueError(f"Cannot read {self.stats_file}") from exc
     
     def export_to_csv(self, tasks: List[Task], filename: str):
         """Export tasks to CSV"""
