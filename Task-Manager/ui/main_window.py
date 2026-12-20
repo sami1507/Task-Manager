@@ -372,8 +372,7 @@ class MainWindow(QMainWindow):
     def _save_data(self):
         """Save all data"""
         try:
-            self.data_manager.save_tasks(self.tasks)
-            self.data_manager.save_stats(self.stats)
+            self.data_manager.save_all(self.tasks, self.stats)
         except (OSError, TypeError, ValueError):
             self.save_timer.stop()
             QMessageBox.warning(

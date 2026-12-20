@@ -4,7 +4,7 @@
 
 Use a writable working directory with a dedicated `data` folder. Keep a separate backup of both JSON files before updating. Run `python -m unittest discover -v` and `python main.py` with the pinned dependencies installed. Create a task in a temporary working directory, close, reopen and confirm the title and completion state.
 
-The file format is unchanged. Each file is replaced independently. A failed second write can leave statistics behind tasks. If startup reports an unreadable file, preserve the damaged folder and restore a known-good pair from the same backup into a fresh working directory. Verify the result there before resuming. For a rollback, restore the previous code against verified copies. Earlier versions can overwrite malformed files during autosave. No external credentials are required.
+The tasks and stats formats are unchanged. The app locks its data directory while running. Each save first writes a checksummed pair to `data/pending-save.json`, then replaces both files and removes that temporary record. A failed replacement leaves the pair available for recovery. Free disk space or restore write access and retry. On restart the app finishes a pending save before opening either file. Keep the whole folder together. Do not mix versions from different backups. Use this version to finish any pending save before a downgrade. If startup reports an unreadable file, preserve the damaged folder and restore a known-good pair from the same backup into a fresh working directory. Verify the result there before resuming. For a rollback, restore the previous code against verified copies. Earlier versions can overwrite malformed files during autosave. No external credentials are required.
 
 A **beautiful, feature-rich task management application** built with Python and PyQt6. TaskMaster Pro combines stunning UI/UX with powerful productivity features including gamification, Pomodoro timer, and advanced analytics.
 
@@ -30,7 +30,7 @@ A **beautiful, feature-rich task management application** built with Python and 
 - **4 Status Types**: To Do, In Progress, Completed, Archived
 - **Rich Task Details**: Title, description, due date, tags, estimated time
 - **Smart Filtering**: Filter by status with one click
-- **Auto-Save**: Never lose your data
+- **Auto-Save**: Recover interrupted file replacements
 
 ### 🍅 **Pomodoro Timer**
 - **Focus Sessions**: 25-minute work intervals

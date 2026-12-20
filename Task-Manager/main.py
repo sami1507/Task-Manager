@@ -6,9 +6,10 @@ Author: Sami (@sami1507)
 License: MIT
 """
 
+from pathlib import Path
 import sys
 from PyQt6.QtWidgets import QApplication, QMessageBox
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QLockFile, Qt
 from PyQt6.QtGui import QFont, QFontDatabase
 from ui.main_window import MainWindow
 from utils.theme_manager import ThemeManager
@@ -29,11 +30,22 @@ def main():
     
     # Create and show main window
     try:
+        folder = Path("data")
+        folder.mkdir(exist_ok=True)
+        # Hold the lock across startup recovery and the event loop.
+        lock = QLockFile(str(folder.resolve() / "taskmaster.lock"))
+        lock.setStaleLockTime(0)
+        if not lock.tryLock(0):
+            QMessageBox.warning(
+                None, "TaskMaster data in use",
+                "Close other instances and check write permissions before reopening."
+            )
+            return
         window = MainWindow()
     except (OSError, ValueError) as exc:
         QMessageBox.critical(
             None, "TaskMaster could not open your data",
-            f"{exc}\n\nYour files have been left unchanged. Back up the data folder, "
+            f"{exc}\n\nBack up the entire data folder, including any pending save, "
             "restore a valid copy and reopen TaskMaster."
         )
         sys.exit(1)
