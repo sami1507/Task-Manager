@@ -33,6 +33,7 @@ class MainWindow(QMainWindow):
         
         # Data
         self.data_manager = DataManager()
+        self.active_filter = None
         self.tasks = self.data_manager.load_tasks()
         self.stats = self.data_manager.load_stats()
         self.theme_manager = ThemeManager()
@@ -206,6 +207,7 @@ class MainWindow(QMainWindow):
         
         for task in sorted_tasks:
             self._add_task_to_list(task)
+        self._filter_tasks(self.active_filter)
     
     def _add_task_to_list(self, task: Task):
         """Add task to list widget"""
@@ -215,8 +217,10 @@ class MainWindow(QMainWindow):
         task_widget.delete_clicked.connect(lambda t=task: self._delete_task(t))
         task_widget.status_changed.connect(lambda t=task: self._on_task_status_changed(t))
         
-        item.setSizeHint(task_widget.sizeHint())
-        self.task_list.addItem(item)
+        task_widget.ensurePolished()
+        size = task_widget.sizeHint()
+        size.setHeight(max(106, size.height() + 16))
+        item.setSizeHint(size)
         self.task_list.setItemWidget(item, task_widget)
     
     def _add_task(self):
@@ -226,24 +230,14 @@ class MainWindow(QMainWindow):
             task = dialog.get_task()
             self.tasks.append(task)
             self.stats.add_task_created()
-            self._load_tasks()
-            self._update_footer()
-            if self._save_data():
-                self._show_notification("Task created! +5 XP")
-    
+            self._on_task_status_changed(task)
+
     def _edit_task(self, task: Task):
-        """Edit existing task"""
+        """Apply the same status rules as the checkbox."""
         dialog = TaskDialog(self, task)
         if dialog.exec():
-            updated_task = dialog.get_task()
-            # Update task in list
-            for i, t in enumerate(self.tasks):
-                if t.id == task.id:
-                    self.tasks[i] = updated_task
-                    break
-            self._load_tasks()
-            self._save_data()
-    
+            self._on_task_status_changed(dialog.get_task())
+
     def _delete_task(self, task: Task):
         """Delete task"""
         reply = QMessageBox.question(
@@ -260,18 +254,15 @@ class MainWindow(QMainWindow):
     
     def _on_task_status_changed(self, task: Task):
         """Handle task status change"""
-        if task.status == TaskStatus.COMPLETED:
-            task.mark_completed()
+        if task.apply_status():
             self.stats.add_task_completed()
-            self._show_notification(f"Task completed! +10 XP")
-            self._check_achievements()
-        
         self._load_tasks()
         self._update_footer()
         self._save_data()
     
     def _filter_tasks(self, status: TaskStatus = None):
         """Filter tasks by status"""
+        self.active_filter = status
         for i in range(self.task_list.count()):
             item = self.task_list.item(i)
             widget = self.task_list.itemWidget(item)

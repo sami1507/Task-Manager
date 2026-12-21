@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from models.task import Task
+from models.task import Task, TaskStatus
 from utils.data_manager import DataManager
 
 
@@ -91,3 +91,22 @@ class PersistenceTest(unittest.TestCase):
         reopened = DataManager(self.file.parent)
         self.assertEqual(reopened.load_tasks()[0].title, "Old")
         self.assertEqual(reopened.load_stats().xp, 0)
+
+    def test_first_completion_only_across_reopen_and_reload(self):
+        task = Task("Review", status=TaskStatus.COMPLETED)
+        self.assertTrue(task.apply_status())
+        stamp = task.completed_at
+        self.assertIsNotNone(stamp)
+        self.assertFalse(task.apply_status())
+        self.assertEqual(task.completed_at, stamp)
+        legacy = task.to_dict()
+        legacy.pop("completion_credited")
+        self.assertFalse(Task.from_dict(legacy).apply_status())
+        task.status = TaskStatus.TODO
+        self.assertFalse(task.apply_status())
+        self.assertIsNone(task.completed_at)
+        self.store.save_tasks([task])
+        restored = self.store.load_tasks()[0]
+        restored.status = TaskStatus.COMPLETED
+        self.assertFalse(restored.apply_status())
+        self.assertIsNotNone(restored.completed_at)

@@ -51,6 +51,8 @@ class Task:
     estimated_time: int = 0  # in minutes
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     
+    completion_credited: bool = False
+
     def to_dict(self) -> dict:
         """Convert task to dictionary"""
         return {
@@ -67,6 +69,7 @@ class Task:
             'tags': self.tags,
             'subtasks': self.subtasks,
             'pomodoro_count': self.pomodoro_count,
+            'completion_credited': self.completion_credited,
             'estimated_time': self.estimated_time
         }
     
@@ -87,6 +90,7 @@ class Task:
             tags=data.get('tags', []),
             subtasks=data.get('subtasks', []),
             pomodoro_count=data.get('pomodoro_count', 0),
+            completion_credited=data.get('completion_credited', bool(data.get('completed_at'))),
             estimated_time=data.get('estimated_time', 0)
         )
     
@@ -102,6 +106,18 @@ class Task:
         self.completed_at = datetime.now()
         self.updated_at = datetime.now()
     
+    def apply_status(self) -> bool:
+        """Record the timestamp and return whether the first completion earns credit."""
+        if self.status != TaskStatus.COMPLETED:
+            self.completed_at = None
+            return False
+        if self.completed_at is None:
+            self.mark_completed()
+        if self.completion_credited:
+            return False
+        self.completion_credited = True
+        return True
+
     def add_pomodoro(self):
         """Increment pomodoro count"""
         self.pomodoro_count += 1
