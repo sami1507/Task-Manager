@@ -415,3 +415,5 @@
 **Status: Production-ready**
 
 **Developed by Sami**
+
+Focus verification on Windows, 18 December 2026. A skip advances the timer without awarding XP. Newly created tasks appear in the focus selector immediately. Run python -m unittest test_timer to check one-minute intervals, pause, skip and the fourth-session long break.

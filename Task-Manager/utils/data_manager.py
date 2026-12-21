@@ -2,12 +2,34 @@
 Data Manager - Handles task persistence and data operations
 """
 
+import hashlib
 import json
 import os
+import tempfile
 from typing import List, Optional
 from datetime import datetime
 from models.task import Task, TaskStatus
 from models.user_stats import UserStats
+
+def _save_json(path, data):
+    # Write in the same directory so replacement cannot cross filesystems.
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=os.path.dirname(path), delete=False
+    ) as stream:
+        try:
+            json.dump(data, stream, indent=2, ensure_ascii=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        except BaseException:
+            stream.close()
+            os.unlink(stream.name)
+            raise
+    try:
+        os.replace(stream.name, path)
+    except OSError:
+        os.unlink(stream.name)
+        raise
+
 
 class DataManager:
     """Manages task data persistence"""
@@ -16,18 +38,54 @@ class DataManager:
         self.data_dir = data_dir
         self.tasks_file = os.path.join(data_dir, "tasks.json")
         self.stats_file = os.path.join(data_dir, "stats.json")
+        self.journal_file = os.path.join(data_dir, "pending-save.json")
         self._ensure_data_dir()
+        self._recover()
     
     def _ensure_data_dir(self):
         """Create data directory if it doesn't exist"""
         if not os.path.exists(self.data_dir):
             os.makedirs(self.data_dir)
     
+    @staticmethod
+    def _checksum(pair):
+        raw = json.dumps(pair, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()
+
+    def _finish_save(self, pair):
+        # Repeating these replacements writes the same snapshots, never another XP increment.
+        _save_json(self.tasks_file, pair["tasks"])
+        _save_json(self.stats_file, pair["stats"])
+        os.unlink(self.journal_file)
+
+    def _recover(self):
+        try:
+            with open(self.journal_file, encoding="utf-8") as stream:
+                journal = json.load(stream)
+        except FileNotFoundError:
+            return
+        try:
+            pair = journal["pair"]
+            if (journal["version"] != 1 or not isinstance(pair["tasks"], list)
+                    or not isinstance(pair["stats"], dict)
+                    or journal["checksum"] != self._checksum(pair)):
+                raise ValueError("Invalid recovery record")
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Cannot recover {self.journal_file}") from exc
+        self._finish_save(pair)
+
+    def save_all(self, tasks: List[Task], stats: UserStats):
+        """Commit one recoverable snapshot before replacing either legacy file."""
+        pair = {"tasks": [task.to_dict() for task in tasks], "stats": self._stats_data(stats)}
+        _save_json(self.journal_file, {
+            "version": 1, "pair": pair, "checksum": self._checksum(pair)
+        })
+        self._finish_save(pair)
+
     def save_tasks(self, tasks: List[Task]):
         """Save tasks to file"""
         data = [task.to_dict() for task in tasks]
-        with open(self.tasks_file, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        _save_json(self.tasks_file, data)
     
     def load_tasks(self) -> List[Task]:
         """Load tasks from file"""
@@ -37,14 +95,19 @@ class DataManager:
         try:
             with open(self.tasks_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
+                if not isinstance(data, list):
+                    raise ValueError("Expected a list of tasks")
                 return [Task.from_dict(task_data) for task_data in data]
-        except Exception as e:
-            print(f"Error loading tasks: {e}")
-            return []
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            raise ValueError(f"Cannot read {self.tasks_file}") from exc
     
     def save_stats(self, stats: UserStats):
         """Save user statistics"""
-        data = {
+        _save_json(self.stats_file, self._stats_data(stats))
+
+    @staticmethod
+    def _stats_data(stats):
+        return {
             'total_tasks_completed': stats.total_tasks_completed,
             'total_tasks_created': stats.total_tasks_created,
             'total_pomodoros': stats.total_pomodoros,
@@ -66,9 +129,6 @@ class DataManager:
                 for a in stats.achievements
             ]
         }
-        
-        with open(self.stats_file, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
     
     def load_stats(self) -> UserStats:
         """Load user statistics"""
@@ -100,9 +160,8 @@ class DataManager:
                                 achievement.unlocked_at = datetime.fromisoformat(ach_data['unlocked_at'])
                 
                 return stats
-        except Exception as e:
-            print(f"Error loading stats: {e}")
-            return UserStats()
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            raise ValueError(f"Cannot read {self.stats_file}") from exc
     
     def export_to_csv(self, tasks: List[Task], filename: str):
         """Export tasks to CSV"""

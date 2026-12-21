@@ -30,18 +30,18 @@ class ThemeManager:
     def _light_theme(self) -> str:
         """Light theme stylesheet"""
         return """
-        QMainWindow {
-            background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                stop:0 #f5f7fa, stop:1 #c3cfe2);
-        }
         QWidget {
             background-color: transparent;
             color: #2c3e50;
             font-family: 'Segoe UI', Arial;
         }
+        QMainWindow, QDialog {
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                stop:0 #f5f7fa, stop:1 #c3cfe2);
+        }
         QPushButton {
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 #667eea, stop:1 #764ba2);
+                stop:0 #4959bb, stop:1 #764ba2);
             color: white;
             border: none;
             border-radius: 12px;
@@ -51,7 +51,7 @@ class ThemeManager:
         }
         QPushButton:hover {
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 #764ba2, stop:1 #667eea);
+                stop:0 #764ba2, stop:1 #4959bb);
         }
         QPushButton:pressed {
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
@@ -65,7 +65,7 @@ class ThemeManager:
             font-size: 10pt;
         }
         QLineEdit:focus, QTextEdit:focus, QComboBox:focus {
-            border: 2px solid #667eea;
+            border: 2px solid #4959bb;
         }
         QListWidget, QTableWidget {
             background-color: rgba(255, 255, 255, 0.8);
@@ -78,7 +78,7 @@ class ThemeManager:
             border-radius: 10px;
             padding: 15px;
             margin: 5px;
-            border-left: 4px solid #667eea;
+            border-left: 4px solid #4959bb;
         }
         QListWidget::item:hover {
             background-color: rgba(102, 126, 234, 0.1);
@@ -99,7 +99,7 @@ class ThemeManager:
         }
         QProgressBar::chunk {
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 #667eea, stop:1 #764ba2);
+                stop:0 #4959bb, stop:1 #764ba2);
             border-radius: 10px;
         }
         """
@@ -107,14 +107,14 @@ class ThemeManager:
     def _dark_theme(self) -> str:
         """Dark theme stylesheet"""
         return """
-        QMainWindow {
-            background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                stop:0 #0f0c29, stop:0.5 #302b63, stop:1 #24243e);
-        }
         QWidget {
             background-color: transparent;
             color: #ffffff;
             font-family: 'Segoe UI', Arial;
+        }
+        QMainWindow, QDialog {
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                stop:0 #0f0c29, stop:0.5 #302b63, stop:1 #24243e);
         }
         QPushButton {
             background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
@@ -206,12 +206,6 @@ class ThemeManager:
         QComboBox::drop-down {
             border: none;
         }
-        QComboBox::down-arrow {
-            image: none;
-            border-left: 5px solid transparent;
-            border-right: 5px solid transparent;
-            border-top: 5px solid white;
-        }
         QDateTimeEdit::up-button, QDateTimeEdit::down-button {
             background: rgba(255, 255, 255, 0.1);
             border-radius: 3px;
@@ -222,7 +216,7 @@ class ThemeManager:
         """Ocean theme stylesheet"""
         return self._dark_theme().replace(
             "stop:0 #f093fb, stop:1 #f5576c",
-            "stop:0 #2E3192, stop:1 #1BFFFF"
+            "stop:0 #64b2ff, stop:1 #1BFFFF"
         ).replace(
             "stop:0 #0f0c29, stop:0.5 #302b63, stop:1 #24243e",
             "stop:0 #000428, stop:0.5 #004e92, stop:1 #000428"
@@ -245,7 +239,7 @@ class ThemeManager:
             "stop:0 #11998e, stop:1 #38ef7d"
         ).replace(
             "stop:0 #0f0c29, stop:0.5 #302b63, stop:1 #24243e",
-            "stop:0 #134e5e, stop:0.5 #71b280, stop:1 #134e5e"
+            "stop:0 #134e5e, stop:0.5 #195542, stop:1 #134e5e"
         )
     
     def apply_theme(self, app: QApplication, theme: Theme = None):
@@ -254,6 +248,35 @@ class ThemeManager:
             self.current_theme = theme
         
         stylesheet = self.themes[self.current_theme]
+        # Native Windows controls can otherwise put light text on white fields.
+        if self.current_theme != Theme.LIGHT:
+            stylesheet += """
+            QLineEdit, QTextEdit, QComboBox, QDateTimeEdit, QMenu,
+            QComboBox QAbstractItemView, QCalendarWidget QAbstractItemView {
+                background-color: #282842;
+                color: #ffffff;
+                selection-color: #ffffff;
+                selection-background-color: #5350a5;
+            }
+            QListWidget, QTableWidget { background-color: #17172d; }
+            QListWidget::item { background-color: #282842; }
+            QMenu::item:selected { background-color: #5350a5; }
+            QTabBar::tab { background-color: #242440; color: white; padding: 9px 18px; }
+            QTabBar::tab:selected { background-color: #534d91; }
+            QPushButton, QPushButton#secondary { color: #15132c; }
+            QDateTimeEdit:disabled { color: #afafc4; }
+            """
+        else:
+            stylesheet += """
+            QDateTimeEdit, QMenu, QComboBox QAbstractItemView { background-color: white; color: #182d49; }
+            QTabBar::tab { padding: 9px 18px; background-color: #e3e6f7; color: #182d49; }
+            QTabBar::tab:selected { background-color: white; }
+            """
+        stylesheet += """
+        QPushButton[compact="true"] { padding: 5px 12px; font-size: 10pt; border-radius: 7px; }
+        QListWidget::item { padding: 0; margin: 4px; }
+        QPushButton:focus, QCheckBox:focus { border: 2px solid #8167ca; }
+        """
         app.setStyleSheet(stylesheet)
     
     def get_current_theme(self) -> Theme:

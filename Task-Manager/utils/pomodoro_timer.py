@@ -23,6 +23,7 @@ class PomodoroTimer(QObject):
         self.is_running = False
         self.is_break = False
         self.sessions_completed = 0
+        self.long_break = False
         
         self.timer = QTimer()
         self.timer.timeout.connect(self._tick)
@@ -49,41 +50,35 @@ class PomodoroTimer(QObject):
         self.time_updated.emit(self.remaining_time)
     
     def skip(self):
-        """Skip current session"""
-        self._complete_session()
-    
+        """Advance without treating an interrupted session as completed."""
+        self._advance(completed=False)
+
     def _tick(self):
-        """Timer tick - decrease remaining time"""
-        if self.remaining_time > 0:
-            self.remaining_time -= 1
+        if not self.is_running:
+            return
+        self.remaining_time -= 1
+        if self.remaining_time <= 0:
+            self._advance(completed=True)
+        else:
             self.time_updated.emit(self.remaining_time)
-        else:
-            self._complete_session()
-    
-    def _complete_session(self):
-        """Handle session completion"""
-        self.timer.stop()
-        self.is_running = False
-        
-        if not self.is_break:
-            # Work session completed
-            self.sessions_completed += 1
-            self.session_completed.emit()
-            
-            # Start break
-            self.is_break = True
-            if self.sessions_completed % 4 == 0:
-                self.remaining_time = self.long_break_duration
-            else:
-                self.remaining_time = self.short_break_duration
-        else:
-            # Break completed
-            self.break_completed.emit()
+
+    def _advance(self, completed: bool):
+        self.pause()
+        if self.is_break:
             self.is_break = False
             self.remaining_time = self.work_duration
-        
+            if completed:
+                self.break_completed.emit()
+        else:
+            if completed:
+                self.sessions_completed += 1
+            self.is_break = True
+            self.long_break = completed and self.sessions_completed % 4 == 0
+            self.remaining_time = self.long_break_duration if self.long_break else self.short_break_duration
+            if completed:
+                self.session_completed.emit()
         self.time_updated.emit(self.remaining_time)
-    
+
     def get_time_string(self) -> str:
         """Get formatted time string (MM:SS)"""
         minutes = self.remaining_time // 60
@@ -93,8 +88,7 @@ class PomodoroTimer(QObject):
     def get_progress_percentage(self) -> float:
         """Get progress as percentage (0-100)"""
         total = self.work_duration if not self.is_break else (
-            self.long_break_duration if self.sessions_completed % 4 == 0 
-            else self.short_break_duration
+            self.long_break_duration if self.long_break else self.short_break_duration
         )
         return ((total - self.remaining_time) / total) * 100
     
@@ -106,7 +100,7 @@ class PomodoroTimer(QObject):
         """Get current session type"""
         if not self.is_break:
             return "Focus Time"
-        elif self.sessions_completed % 4 == 0:
+        elif self.long_break:
             return "Long Break"
         else:
             return "Short Break"

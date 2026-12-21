@@ -1,5 +1,11 @@
 # 🎯 TaskMaster Pro - Premium Task Manager
 
+## Local recovery and verification
+
+Use a writable working directory with a dedicated `data` folder. Keep a separate backup of both JSON files before updating. Run `python -m unittest discover -v` and `python main.py` with the pinned dependencies installed. Create a task in a temporary working directory, close, reopen and confirm the title and completion state.
+
+An optional completion_credited flag records the first completion. Old tasks with a completion timestamp count as already credited. The statistics format is unchanged. The app locks its data directory while running. Each save first writes a checksummed pair to `data/pending-save.json`, then replaces both files and removes that temporary record. A failed replacement leaves the pair available for recovery. Free disk space or restore write access and retry. On restart the app finishes a pending save before opening either file. Keep the whole folder together. Do not mix versions from different backups. Use this version to finish any pending save before a downgrade. If startup reports an unreadable file, preserve the damaged folder and restore a known-good pair from the same backup into a fresh working directory. Verify the result there before resuming. For a rollback, restore the previous code against verified copies. Earlier versions can overwrite malformed files during autosave. No external credentials are required.
+
 A **beautiful, feature-rich task management application** built with Python and PyQt6. TaskMaster Pro combines stunning UI/UX with powerful productivity features including gamification, Pomodoro timer, and advanced analytics.
 
 ![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
@@ -24,7 +30,7 @@ A **beautiful, feature-rich task management application** built with Python and 
 - **4 Status Types**: To Do, In Progress, Completed, Archived
 - **Rich Task Details**: Title, description, due date, tags, estimated time
 - **Smart Filtering**: Filter by status with one click
-- **Auto-Save**: Never lose your data
+- **Auto-Save**: Recover interrupted file replacements
 
 ### 🍅 **Pomodoro Timer**
 - **Focus Sessions**: 25-minute work intervals
@@ -40,7 +46,7 @@ A **beautiful, feature-rich task management application** built with Python and 
 - **Productivity Score**: 0-100 score based on activity
 - **XP Rewards**: 
   - Create task: +5 XP
-  - Complete task: +10 XP
+  - Complete task for the first time: +10 XP
   - Complete pomodoro: +15 XP
   - Unlock achievement: +50 XP
 
@@ -294,7 +300,7 @@ Just run and go:
 5. **Add Tags**: Quick filtering and search
 
 ### Maximize XP Gains
-1. **Complete Tasks**: +10 XP each
+1. **Complete Tasks**: +10 XP for each first completion
 2. **Use Pomodoro**: +15 XP per session
 3. **Build Streaks**: Unlock streak achievements
 4. **Unlock Achievements**: +50 XP bonus

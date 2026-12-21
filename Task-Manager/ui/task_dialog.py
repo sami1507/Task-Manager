@@ -4,7 +4,7 @@ Task Dialog - Create/Edit task dialog
 
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
                              QLineEdit, QTextEdit, QComboBox, QPushButton,
-                             QDateTimeEdit, QWidget)
+                             QDateTimeEdit, QWidget, QCheckBox)
 from PyQt6.QtCore import Qt, QDateTime
 from PyQt6.QtGui import QFont
 from datetime import datetime
@@ -107,10 +107,13 @@ class TaskDialog(QDialog):
         due_widget = QWidget()
         due_layout = QVBoxLayout(due_widget)
         due_layout.setContentsMargins(0, 0, 0, 0)
-        due_layout.addWidget(QLabel("Due Date:"))
+        self.has_due_date = QCheckBox("Due date")
+        due_layout.addWidget(self.has_due_date)
         self.due_date_input = QDateTimeEdit()
         self.due_date_input.setCalendarPopup(True)
         self.due_date_input.setDateTime(QDateTime.currentDateTime())
+        self.due_date_input.setEnabled(False)
+        self.has_due_date.toggled.connect(self.due_date_input.setEnabled)
         due_layout.addWidget(self.due_date_input)
         row2.addWidget(due_widget)
         
@@ -128,6 +131,11 @@ class TaskDialog(QDialog):
         self.tags_input.setPlaceholderText("e.g., urgent, important, work")
         layout.addWidget(self.tags_input)
         
+        self.feedback = QLabel()
+        self.feedback.setWordWrap(True)
+        self.feedback.hide()
+        layout.addWidget(self.feedback)
+
         # Buttons
         buttons_layout = QHBoxLayout()
         buttons_layout.addStretch()
@@ -143,6 +151,19 @@ class TaskDialog(QDialog):
         
         layout.addLayout(buttons_layout)
     
+    def accept(self):
+        value = self.time_input.text().strip()
+        if not self.title_input.text().strip():
+            self.feedback.setText("Enter a title before saving.")
+            self.title_input.setFocus()
+        elif value and (not value.isdecimal() or len(value) > 9):
+            self.feedback.setText("Use whole minutes (up to 9 digits) or leave the estimate blank.")
+            self.time_input.setFocus()
+        else:
+            super().accept()
+            return
+        self.feedback.show()
+
     def _load_task_data(self):
         """Load task data into form"""
         self.title_input.setText(self.task.title)
@@ -181,6 +202,7 @@ class TaskDialog(QDialog):
         
         # Due date
         if self.task.due_date:
+            self.has_due_date.setChecked(True)
             self.due_date_input.setDateTime(QDateTime(self.task.due_date))
         
         # Estimated time
@@ -215,19 +237,17 @@ class TaskDialog(QDialog):
         tags = [tag.strip() for tag in tags_text.split(",")] if tags_text else []
         
         # Estimated time
-        try:
-            estimated_time = int(self.time_input.text()) if self.time_input.text() else 0
-        except ValueError:
-            estimated_time = 0
+        estimated_time = int(self.time_input.text().strip() or "0")
+        due = self.due_date_input.dateTime().toPyDateTime() if self.has_due_date.isChecked() else None
         
         if self.task:
             # Update existing task
-            self.task.title = self.title_input.text()
+            self.task.title = self.title_input.text().strip()
             self.task.description = self.description_input.toPlainText()
             self.task.priority = priority
             self.task.category = category
             self.task.status = status
-            self.task.due_date = self.due_date_input.dateTime().toPyDateTime()
+            self.task.due_date = due
             self.task.tags = tags
             self.task.estimated_time = estimated_time
             self.task.updated_at = datetime.now()
@@ -235,12 +255,12 @@ class TaskDialog(QDialog):
         else:
             # Create new task
             return Task(
-                title=self.title_input.text(),
+                title=self.title_input.text().strip(),
                 description=self.description_input.toPlainText(),
                 priority=priority,
                 category=category,
                 status=status,
-                due_date=self.due_date_input.dateTime().toPyDateTime(),
+                due_date=due,
                 tags=tags,
                 estimated_time=estimated_time
             )
